@@ -11,15 +11,19 @@ if [ -f .env ]; then
 fi
 
 echo "🧪 Running k6 Smoke Test (1 user, 30s)"
-echo "Target: ${DJANGO_URL:-http://localhost:8080}"
+echo "Target: ${DJANGO_URL:-http://host.docker.internal:8080}"
 echo ""
 echo "⚠️  Prerequisites:"
-echo "  - Django app running on ${DJANGO_URL:-http://localhost:8080}"
-echo "  - InfluxDB running on ${INFLUXDB_URL:-http://localhost:8086}"
+echo "  - Django app running on ${DJANGO_URL:-http://host.docker.internal:8080}"
+echo "  - InfluxDB running on ${INFLUXDB_URL:-http://host.docker.internal:8086}"
 echo "  - Grafana running on http://localhost:3000"
 echo ""
 
-docker run --rm k6 run /tests/django-smoke-test.js
+docker run --rm \
+  -v "$(pwd)/tests:/tests" \
+  -e DJANGO_URL="${DJANGO_URL:-http://host.docker.internal:8080}" \
+  -e K6_OUT="influxdb=${INFLUXDB_URL:-http://host.docker.internal:8086}/${INFLUXDB_BUCKET:-k6-metrics}?org=${INFLUXDB_ORG:-k6-org}&token=${INFLUXDB_TOKEN:-k6-admin-token-secret}&insecure=${INFLUXDB_INSECURE:-true}" \
+  grafana/k6:latest run /tests/django-smoke-test.js
 
 echo ""
 echo "✅ Smoke test completed!"

@@ -107,7 +107,6 @@ export const options = {
 
 ```
 k6-demo/
-├── docker-compose.yml          # Configuración del runner de k6
 ├── .env.example                # Variables de entorno de ejemplo
 ├── tests/                      # Scripts de k6
 │   ├── django-smoke-test.js   # Test ligero (1 usuario)
@@ -134,16 +133,22 @@ DJANGO_URL=http://host.docker.internal:3000
 O pásalo directamente al ejecutar:
 
 ```bash
-docker compose run --rm -e DJANGO_URL=http://host.docker.internal:3000 k6 run /tests/django-load-test.js
+docker run --rm \
+  -v "$(pwd)/tests:/tests" \
+  -e DJANGO_URL=http://host.docker.internal:3000 \
+  grafana/k6:latest run /tests/django-load-test.js
 ```
 
 ### Ejecutar tests personalizados
 
 ```bash
-docker compose run --rm k6 run /tests/tu-test-personalizado.js
+docker run --rm \
+  -v "$(pwd)/tests:/tests" \
+  --env-file .env \
+  grafana/k6:latest run /tests/tu-test-personalizado.js
 ```
 
-### Ejecutar tests directamente con docker run (sin scripts intermedios)
+### Ejecutar tests directamente con docker run
 
 Si prefieres ejecutar los tests directamente sin usar los scripts bash:
 
@@ -191,17 +196,12 @@ El dashboard de Grafana muestra:
 
 ## 🧹 Limpieza
 
-### Eliminar contenedores de k6
-```bash
-docker compose down
-```
-
 ### Limpiar resultados locales
 ```bash
 rm -rf results/*
 ```
 
-**Nota**: Para detener InfluxDB y Grafana, consulta el repositorio `grafana-demo`.
+**Nota**: Los tests se ejecutan con `docker run --rm`, por lo que los contenedores se eliminan automáticamente al finalizar. Para detener InfluxDB y Grafana, consulta el repositorio `grafana-demo`.
 
 ## 🐛 Troubleshooting
 
